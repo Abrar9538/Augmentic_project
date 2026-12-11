@@ -1,263 +1,189 @@
-# PulseBoard Productivity SaaS
+# PulseBoard
 
-A full-stack real-time productivity management system built with React, Redux Toolkit, Express, MongoDB, JWT, Mongoose, and Socket.io.
+PulseBoard is a lightweight team status/standup app. Team members post daily
+text updates tagged with a status (`on-track`, `blocked`, or `done`), react to
+teammates' updates with emoji, and browse a feed filtered by user or status.
 
-## Features
+Customized and maintained by Abrar-Project.
 
-- JWT register/login flow with protected frontend routes
-- Persisted Redux auth state
-- User-specific task CRUD
-- Task status updates: `Pending`, `In Progress`, `Completed`
-- Dynamic priority engine based on deadline proximity
-- Overdue and high-priority highlighting
-- Socket.io task synchronization across active sessions for the same user
-- Real-time productivity analytics
-- Responsive Tailwind UI
+## Stack
 
-## Project Structure
+- **Frontend**: Next.js (App Router), React, plain CSS
+- **API**: Node.js + Express, Mongoose
+- **Database**: MongoDB
+- **Auth**: JWT (email + password, bcrypt-hashed). Email verification is not
+  implemented; password reset is supported.
+- **Tests**: Jest + Supertest (API), Jest + Testing Library (frontend)
 
-```txt
-backend/
-  config/
-  controllers/
-  middleware/
-  models/
-  routes/
-  sockets/
-frontend/
-  src/
-    components/
-    layouts/
-    pages/
-    redux/
-    services/
-    utils/
-```
+## Quickstart
 
-## Module Build Notes
-
-### Module 1: Authentication & Task CRUD
-
-Created backend files:
-
-- `backend/server.js`
-- `backend/config/db.js`
-- `backend/models/User.js`
-- `backend/models/Task.js`
-- `backend/middleware/authMiddleware.js`
-- `backend/middleware/errorMiddleware.js`
-- `backend/controllers/authController.js`
-- `backend/controllers/taskController.js`
-- `backend/routes/authRoutes.js`
-- `backend/routes/taskRoutes.js`
-
-Created frontend files:
-
-- `frontend/src/pages/AuthPage.jsx`
-- `frontend/src/pages/DashboardPage.jsx`
-- `frontend/src/components/ProtectedRoute.jsx`
-- `frontend/src/components/TaskForm.jsx`
-- `frontend/src/components/TaskCard.jsx`
-- `frontend/src/components/TaskList.jsx`
-- `frontend/src/redux/slices/authSlice.js`
-- `frontend/src/redux/slices/taskSlice.js`
-- `frontend/src/services/api.js`
-- `frontend/src/services/storage.js`
-
-### Module 2: Smart Priority Engine
-
-Created/updated files:
-
-- `backend/models/Task.js`
-- `backend/controllers/taskController.js`
-- `frontend/src/utils/priority.js`
-- `frontend/src/redux/slices/taskSlice.js`
-- `frontend/src/components/TaskCard.jsx`
-- `frontend/src/pages/DashboardPage.jsx`
-
-Priority rules:
-
-- Completed tasks score `0`
-- Overdue tasks score `100`
-- Due within 24 hours score `90`
-- Due within 72 hours score `70`
-- Due within 7 days score `50`
-- Later tasks score `25`
-- Same-score tasks are ordered by earlier `createdAt`
-
-### Module 3: Real-Time Task Updates
-
-Created/updated files:
-
-- `backend/sockets/socketManager.js`
-- `backend/server.js`
-- `backend/controllers/taskController.js`
-- `frontend/src/services/socket.js`
-- `frontend/src/components/SocketBridge.jsx`
-- `frontend/src/redux/slices/taskSlice.js`
-
-Socket events:
-
-- `tasks:sync`: emitted after create, update, status update, and delete
-
-Each socket joins a room based on the authenticated user id, so task updates sync across that user's open sessions without exposing private tasks to other users.
-
-### Module 4: Productivity Dashboard
-
-Created/updated files:
-
-- `backend/controllers/analyticsController.js`
-- `backend/routes/analyticsRoutes.js`
-- `frontend/src/redux/slices/analyticsSlice.js`
-- `frontend/src/components/StatCard.jsx`
-- `frontend/src/components/CategoryDistribution.jsx`
-- `frontend/src/pages/DashboardPage.jsx`
-
-Analytics returned:
-
-- Total tasks
-- Completed tasks
-- Pending tasks
-- In-progress tasks
-- Tasks completed today
-- Category-wise distribution
-- Most active category
-
-## Environment Variables
-
-Create `backend/.env`:
-
-```env
-PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/productivity_saas
-JWT_SECRET=replace_with_a_long_random_secret
-JWT_EXPIRES_IN=7d
-CLIENT_URL=http://localhost:5173
-```
-
-Create `frontend/.env`:
-
-```env
-VITE_API_URL=http://localhost:5000/api
-VITE_SOCKET_URL=http://localhost:5000
-```
-
-Examples are included in:
-
-- `backend/.env.example`
-- `frontend/.env.example`
-
-## Local Run Instructions
-
-1. Start MongoDB locally or provide a MongoDB Atlas connection string.
-
-2. Install backend dependencies:
+The fastest way to run the whole stack is Docker Compose:
 
 ```bash
-cd backend
+cp .env.example .env
+docker-compose up --build
+```
+
+This starts three services:
+
+- `mongo` - MongoDB on port `27017`
+- `api` - Express API on [http://localhost:4000](http://localhost:4000)
+- `web` - Next.js frontend on [http://localhost:3000](http://localhost:3000)
+
+Once it's up, seed some demo data:
+
+```bash
+docker-compose exec api npm run seed
+```
+
+Then open [http://localhost:3000](http://localhost:3000) and log in with one
+of the seeded accounts (see `api/src/seed.js` for emails - the password for
+all of them is `password123`), or register your own.
+
+### Running without Docker
+
+You'll need a local or remote MongoDB instance - if you don't already have
+one, before doing anything below, seriously consider just
+[installing Docker](https://docs.docker.com/get-docker/) instead and using
+the Quickstart above. It gets you MongoDB *and* the API *and* the frontend
+running with one command, which is almost always less friction than any of
+the options below just to get a database.
+
+If Docker genuinely isn't an option for you (locked-down work laptop, no
+admin rights, etc.), pick whichever of these is easiest:
+
+- **No local install: [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
+  free tier.** Sign up (no card needed for the free tier), create a free M0
+  cluster, add a database user under "Database Access," allow your IP (or
+  `0.0.0.0/0` for simplicity while developing) under "Network Access," then
+  copy the connection string Atlas gives you into `api/.env` as `MONGO_URI`.
+- **Local install:** grab [MongoDB Community Server](https://www.mongodb.com/try/download/community)
+  for your OS. Once it's running, the default `MONGO_URI` in `.env.example`
+  (`mongodb://localhost:27017/pulseboard`) will just work as-is.
+
+If you skip this and try to run the app anyway, you'll hit a Mongoose
+`MongooseServerSelectionError` - that error means the app can't reach any
+MongoDB server at the address in `MONGO_URI`, not a problem with your JWT
+secret or anything else in `.env`.
+
+```bash
+# API
+cd api
+cp .env.example .env  # or copy relevant values from the root .env.example
 npm install
-```
+npm run seed   # optional, populates demo data
+npm run dev
 
-3. Start the backend:
-
-```bash
+# Frontend, in a second terminal
+cd web
+npm install
 npm run dev
 ```
 
-4. Install frontend dependencies in a second terminal:
+## Screenshots
+
+Opening screen in default (light) mode
+
+![Opening screen](/docs/screenshots/DefaultOpeningScreen.png)
+
+
+Registration section:
+
+![Registration screen](/docs/screenshots/RegistrationFields.png)
+
+
+Log in section:
+
+![Login screen](/docs/screenshots/LoginFields.png)
+
+
+Posting an update:
+
+![Posting an update](/docs/screenshots/PostAnUpdate.png)
+
+
+Sharing a reaction (emoji) to otther posts
+
+![Sharing a reaction to other posts](/docs/screenshots/PostAfterSharingHeartReaction.png)
+
+
+## Architecture
+
+```
+pulseboard/
+├── api/            Express REST API
+│   └── src/
+│       ├── models/      Mongoose schemas (User, Update)
+│       ├── routes/      auth.js, updates.js
+│       ├── middleware/  JWT auth middleware
+│       ├── config/      MongoDB connection
+│       ├── seed.js      demo data seeder
+│       └── app.js       Express app factory (used by tests + server.js)
+├── web/            Next.js App Router frontend
+│   └── app/
+│       ├── components/  AuthPanel, UpdateForm, Feed, UpdateCard
+│       └── page.js       main feed page
+├── docker-compose.yml
+└── .github/workflows/ci.yml
+```
+
+### API overview
+
+| Method | Route                              | Auth required | Description                     |
+| ------ | ----------------------------------- | -------------- | -------------------------------- |
+| POST   | `/api/auth/register`                | no             | Create an account                |
+| POST   | `/api/auth/login`                   | no             | Log in, get a JWT                |
+| GET    | `/api/updates`                      | no             | List updates, optional `?author=` / `?status=` filters |
+| GET    | `/api/updates/:id`                  | no             | Get a single update              |
+| POST   | `/api/updates`                      | yes            | Post a new status update         |
+| POST   | `/api/updates/:id/reactions`        | yes            | Add an emoji reaction            |
+| DELETE | `/api/updates/:id/reactions/:rid`   | yes            | Remove your own reaction         |
+
+The data model is intentionally shallow: a `User` has an email, display name,
+and password hash. An `Update` has an author, text body, status, and an
+embedded array of reactions (emoji + reacting user).
+
+## User Role Permissions
+| Action | Permitted Roles |
+| ---- | ----------- |
+| Create own posts | LEAD, MEMBER |
+| Edit own posts | LEAD, MEMBER |
+| Delete own posts | LEAD, MEMBER |
+| Delete other posts | LEAD |
+| Pin/unpin posts | LEAD |
+
+## Real-time Updates
+
+**Socket.IO** is used to push new updates and reactions to connected clients in real-time.
+
+### Client
+- The frontend connects to the Socket.IO server using the URL stored in `NEXT_PUBLIC_API_URL` because it runs alongside the existing Express API (defaults to `http://localhost:4000`).
+- On receiving an event, the feed updates in real-time without a manual refresh
+
+### Server
+- Socket.IO runs on the same HTTP server as the Express API (default port `4000`).
+- Events emitted:
+  - `POST:update` - when a user creates a new update
+  - `POST:reaction` - when a user adds a reaction to an update
+
+### Environment variables
+- `CORS_ORIGIN` - allowed origin for CORS (default is `http://localhost:3000`).
+
+## Testing
 
 ```bash
-cd frontend
+# API tests (spins up an in-memory MongoDB, no external DB needed)
+cd api
 npm install
-```
+npm test
 
-5. Start the frontend:
-
-```bash
-npm run dev
-```
-
-6. Open:
-
-```txt
-http://localhost:5173
-```
-
-## API Routes
-
-### Auth
-
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `GET /api/auth/me`
-
-### Tasks
-
-All task routes require:
-
-```http
-Authorization: Bearer <jwt>
-```
-
-- `GET /api/tasks`
-- `POST /api/tasks`
-- `PUT /api/tasks/:id`
-- `PATCH /api/tasks/:id/status`
-- `DELETE /api/tasks/:id`
-
-### Analytics
-
-- `GET /api/analytics`
-
-## Deployment
-
-### Backend on Render
-
-1. Push this project to GitHub.
-2. Create a new Render Web Service.
-3. Set root directory to `backend`.
-4. Build command:
-
-```bash
+# Frontend tests
+cd web
 npm install
+npm test
 ```
 
-5. Start command:
+CI runs both suites on every push and pull request - see
+[.github/workflows/ci.yml](./.github/workflows/ci.yml).
 
-```bash
-npm start
-```
 
-6. Add environment variables from `backend/.env.example`.
-7. Set `MONGO_URI` to MongoDB Atlas.
-8. Set `CLIENT_URL` to your deployed frontend URL.
-
-### Frontend on Vercel
-
-1. Import the GitHub project into Vercel.
-2. Set root directory to `frontend`.
-3. Build command:
-
-```bash
-npm run build
-```
-
-4. Output directory:
-
-```txt
-dist
-```
-
-5. Add environment variables:
-
-```env
-VITE_API_URL=https://your-render-backend.onrender.com/api
-VITE_SOCKET_URL=https://your-render-backend.onrender.com
-```
-
-### Production Notes
-
-- Use a strong `JWT_SECRET`.
-- Use HTTPS for frontend and backend.
-- For higher-security production auth, move JWT storage to HTTP-only cookies and enable CSRF protection.
-- Keep MongoDB Atlas network access restricted to trusted deployment hosts when possible.
